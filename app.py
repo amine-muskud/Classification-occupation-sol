@@ -104,7 +104,7 @@ with onglet_demo:
                 width="stretch",
             )
         with droite:
-            a, b, c = st.columns(3)
+            a, b, c = st.columns([2, 1, 1])
             a.metric("Classe prédite", NOMS[CLASSES[predite]])
             b.metric("Confiance", f"{100 * proba[predite]:.1f} %")
             c.metric("NDVI moyen", f"{application.ndvi(ms):.2f}")

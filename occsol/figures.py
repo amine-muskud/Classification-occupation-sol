@@ -50,6 +50,11 @@ plt.rcParams.update(
 )
 
 
+TAILLE_OCCLUSION = 32
+BAISSE_PLEINE = 0.5
+MIN_PAR_CLASSE_CONF = 30
+
+
 def _sauver(fig, chemin) -> None:
     fig.savefig(chemin, dpi=DPI, bbox_inches="tight")
     plt.close(fig)
@@ -310,7 +315,7 @@ def confusion(synthese, nom, dossier, fichier) -> None:
     ax.grid(False)
     for i in range(len(m)):
         for j in range(len(m)):
-            if m[i, j] >= 0.5:
+            if round(m[i, j]) >= 1:
                 clair = np.dot(to_rgb(SEQUENTIEL(m[i, j] / 100)), [0.299, 0.587, 0.114]) < 0.55
                 ax.text(
                     j,
@@ -418,7 +423,7 @@ def calibration(resultats, jeu, nom, dossier) -> None:
         logits, idx = f["logits_test"], f["idx_test"]
     y = jeu.y[idx]
     fig, ax = plt.subplots(figsize=(4.8, 4.4))
-    ax.plot([0, 100], [0, 100], color=TEXTE_2, linewidth=0.8, linestyle=":")
+    ax.plot([30, 100], [30, 100], color=TEXTE_2, linewidth=0.8, linestyle=":")
     for proba, titre, couleur in (
         (softmax(logits, axis=1), f"Brut, ECE {100 * r['test']['ece']:.2f} %", BLEU),
         (
@@ -427,19 +432,32 @@ def calibration(resultats, jeu, nom, dossier) -> None:
             ORANGE,
         ),
     ):
-        p = evaluation.fiabilite(y, proba, 10)
-        ax.plot(
-            [100 * q["confiance"] for q in p],
-            [100 * q["exactitude"] for q in p],
-            marker="o",
-            markersize=5,
-            markeredgecolor=FOND,
+        p = [q for q in evaluation.fiabilite(y, proba, 10) if q["n"] >= MIN_PAR_CLASSE_CONF]
+        x = [100 * q["confiance"] for q in p]
+        v = [100 * q["exactitude"] for q in p]
+        ax.plot(x, v, color=couleur, linewidth=1.5, label=titre)
+        ax.scatter(
+            x,
+            v,
+            s=[12 + 400 * q["n"] / len(y) for q in p],
             color=couleur,
-            label=titre,
+            edgecolor=FOND,
+            linewidth=1,
+            zorder=3,
         )
     ax.set_xlabel("Confiance moyenne du modèle (%)")
     ax.set_ylabel("Exactitude observée (%)")
     ax.set_title("Diagramme de fiabilité, test spatial")
+    ax.set_xlim(30, 102)
+    ax.set_ylim(30, 102)
+    ax.text(
+        101,
+        32,
+        f"taille des points : part des images, au moins {MIN_PAR_CLASSE_CONF} par point",
+        ha="right",
+        fontsize=7,
+        color=TEXTE_2,
+    )
     ax.legend(loc="upper left", fontsize=8)
     _sauver(fig, Path(dossier) / "calibration.png")
 
@@ -480,10 +498,15 @@ def explications(jeu, codes, resultats, dossier, graine: int = 3) -> None:
     pred = logits.argmax(1)
     grad = mt.gradcam(modele, entree(ms), couche=modele.base.layer3)
     occ = evaluation.occlusion(
-        lambda x: mt.predire(modele, entree, x), ms, pred, entree.moyenne, taille=16, pas=4
+        lambda x: mt.predire(modele, entree, x),
+        ms,
+        pred,
+        entree.moyenne,
+        taille=TAILLE_OCCLUSION,
+        pas=4,
     )
-    occ = np.clip(occ, 0, None)
-    occ = occ / np.maximum(occ.reshape(len(occ), -1).max(axis=1), 1e-8)[:, None, None]
+    baisse = occ.reshape(len(occ), -1).max(axis=1)
+    occ = np.clip(occ / BAISSE_PLEINE, 0, 1)
     images = affichage_rgb(ms)
     fig, axes = plt.subplots(3, len(idx), figsize=(len(idx) * 1.7, 5.9))
     for k in range(len(idx)):
@@ -505,8 +528,11 @@ def explications(jeu, codes, resultats, dossier, graine: int = 3) -> None:
         )
         for ax in axes[:, k]:
             _sans_cadre(ax)
+        axes[2, k].set_xlabel(
+            f"baisse max {100 * max(baisse[k], 0):.0f} pts", fontsize=7.5, color=TEXTE_2
+        )
     axes[1, 0].set_ylabel("Grad-CAM", color=TEXTE_2)
-    axes[2, 0].set_ylabel("Occlusion", color=TEXTE_2)
+    axes[2, 0].set_ylabel(f"Occlusion {TAILLE_OCCLUSION} px", color=TEXTE_2)
     fig.subplots_adjust(wspace=0.08, hspace=0.3)
     _sauver(fig, Path(dossier) / "explications.png")
 

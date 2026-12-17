@@ -1,0 +1,88 @@
+{
+ "n_tenseurs": 258,
+ "pires": [
+  {
+   "operation": "MUL",
+   "couche": "block2a_se_reduce",
+   "erreur_relative": 0.8379643851957407
+  },
+  {
+   "operation": "CONV_2D",
+   "couche": "block3a_se_reduce",
+   "erreur_relative": 0.6066444422955386
+  },
+  {
+   "operation": "CONV_2D",
+   "couche": "block1a_se_reduce",
+   "erreur_relative": 0.584952025972922
+  },
+  {
+   "operation": "CONV_2D",
+   "couche": "block4a_se_reduce",
+   "erreur_relative": 0.5732379031143837
+  },
+  {
+   "operation": "CONV_2D",
+   "couche": "block2b_se_reduce",
+   "erreur_relative": 0.5728831617012012
+  },
+  {
+   "operation": "LOGISTIC",
+   "couche": "block1a_activation",
+   "erreur_relative": 0.5302441057173574
+  },
+  {
+   "operation": "LOGISTIC",
+   "couche": "block2a_activation",
+   "erreur_relative": 0.5253713806594341
+  },
+  {
+   "operation": "MEAN",
+   "couche": "block1a_se_squeeze",
+   "erreur_relative": 0.5022778779016066
+  },
+  {
+   "operation": "FULLY_CONNECTED",
+   "couche": "StatefulPartitionedCall_1:0",
+   "erreur_relative": 0.4817564761145631
+  },
+  {
+   "operation": "LOGISTIC",
+   "couche": "stem_activation",
+   "erreur_relative": 0.47164781654111365
+  }
+ ],
+ "erreur_par_operation": {
+  "FULLY_CONNECTED": 0.4817564761145631,
+  "SUB": 0.30120367031072165,
+  "CONV_2D": 0.2931602297148239,
+  "DEPTHWISE_CONV_2D": 0.290419918050857,
+  "MEAN": 0.28907934058685436,
+  "ADD": 0.28893602101747473,
+  "LOGISTIC": 0.2760220325582724,
+  "MUL": 0.2750450211535187,
+  "RESHAPE": 4.744889338031821e-06
+ },
+ "paliers": [
+  {
+   "tenseurs_float": 10,
+   "accuracy": 0.7252360673949269,
+   "taille_mo": 4.994032
+  },
+  {
+   "tenseurs_float": 40,
+   "accuracy": 0.7343084613960378,
+   "taille_mo": 5.772096
+  },
+  {
+   "tenseurs_float": 120,
+   "accuracy": 0.7541196074800963,
+   "taille_mo": 12.971736
+  },
+  {
+   "tenseurs_float": 200,
+   "accuracy": 0.9359377892982781,
+   "taille_mo": 16.126736
+  }
+ ]
+}

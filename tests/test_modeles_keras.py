@@ -49,10 +49,10 @@ def test_export_tflite(jeu, entree, modele, tmp_path):
     flottant = ModeleTflite(tmp_path / "f.tflite", entree)
     assert np.allclose(flottant.predire(jeu.ms[:9]), reference, atol=1e-3)
     calibration = entree(jeu.ms[:20], canaux_en_premier=False)
-    taille_int8 = mk.exporter_tflite(modele, tmp_path / "q.tflite", representatif=calibration)
-    assert taille_int8 < taille
-    quantifie = ModeleTflite(tmp_path / "q.tflite", entree)
-    accord = (
-        quantifie.predire(jeu.ms).argmax(1) == mk.predire(modele, entree, jeu.ms).argmax(1)
-    ).mean()
-    assert accord >= 0.8
+    reference_jeu = mk.predire(modele, entree, jeu.ms).argmax(1)
+    for mode in ("float16", "poids_int8", "int8"):
+        chemin = tmp_path / f"{mode}.tflite"
+        assert mk.exporter_tflite(modele, chemin, mode, calibration) < taille
+        quantifie = ModeleTflite(chemin, entree)
+        accord = (quantifie.predire(jeu.ms).argmax(1) == reference_jeu).mean()
+        assert accord >= 0.8

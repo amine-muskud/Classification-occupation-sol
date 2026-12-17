@@ -1,0 +1,17 @@
+[
+ {
+  "methode": "minmax",
+  "accuracy": 0.9725976670986854,
+  "accord_predictions": 0.9894463988150343
+ },
+ {
+  "methode": "entropy",
+  "accuracy": 0.9725976670986854,
+  "accord_predictions": 0.9894463988150343
+ },
+ {
+  "methode": "percentile",
+  "accuracy": 0.9759303832623588,
+  "accord_predictions": 0.997407887428254
+ }
+]

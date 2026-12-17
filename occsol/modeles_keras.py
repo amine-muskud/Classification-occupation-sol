@@ -168,17 +168,27 @@ def predire(modele, entree: Entree, ms, idx=None, taille_lot: int = 512) -> np.n
     return np.concatenate(sorties)
 
 
-def exporter_tflite(modele, chemin, representatif=None) -> int:
+MODES_TFLITE = ("float32", "float16", "poids_int8", "int16x8", "int8")
+
+
+def exporter_tflite(modele, chemin, mode: str = "float32", representatif=None) -> int:
     convertisseur = tf.lite.TFLiteConverter.from_keras_model(modele)
-    if representatif is not None:
+    if mode != "float32":
         convertisseur.optimizations = [tf.lite.Optimize.DEFAULT]
+    if mode == "float16":
+        convertisseur.target_spec.supported_types = [tf.float16]
+    if mode in ("int16x8", "int8"):
 
         def donnees():
             for x in representatif:
                 yield [x[None].astype(np.float32)]
 
         convertisseur.representative_dataset = donnees
-        convertisseur.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS_INT8]
+        convertisseur.target_spec.supported_ops = [
+            tf.lite.OpsSet.TFLITE_BUILTINS_INT8
+            if mode == "int8"
+            else tf.lite.OpsSet.EXPERIMENTAL_TFLITE_BUILTINS_ACTIVATIONS_INT16_WEIGHTS_INT8
+        ]
     contenu = convertisseur.convert()
     with open(chemin, "wb") as f:
         f.write(contenu)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import json
 import shutil
 from pathlib import Path
@@ -14,6 +15,13 @@ MODELE_TORCH = "spatial__torch_resnet18_ms"
 MODELE_KERAS = "spatial__keras_efficientnet_rgb"
 N_CALIBRATION = 512
 N_DEMO_PAR_CLASSE = 6
+FORMATS_TFLITE = {
+    "float32": "TFLite float32",
+    "float16": "TFLite float16",
+    "poids_int8": "TFLite poids int8",
+    "int16x8": "TFLite int16 x int8",
+    "int8": "TFLite int8",
+}
 
 
 def _calibration(jeu, code, graine: int = 0) -> np.ndarray:
@@ -136,19 +144,28 @@ def tout(jeu, codes, resultats, rapports, demo) -> list[dict]:
     modele, entree = experiences.charger_modele(exp, resultats)
     reference = mk.predire(modele, entree, ms_test)
     x1 = entree(ms_test[:1], canaux_en_premier=False)
-    latence = latence_ms(lambda x: modele(x, training=False), x1, repetitions=100)
-    lignes.append(_ligne(exp.nom, "Keras", "eager float32", None, reference, reference, y, latence))
-    chemin = dossier / "efficientnet_rgb.tflite"
-    mk.exporter_tflite(modele, chemin)
-    chemin_int8 = dossier / "efficientnet_rgb_int8.tflite"
-    mk.exporter_tflite(
-        modele, chemin_int8, representatif=entree(calibration, canaux_en_premier=False)
+    appel = mk.tf.function(lambda x: modele(x, training=False))
+    latence = latence_ms(appel, x1, repetitions=100)
+    lignes.append(
+        _ligne(exp.nom, "Keras", "tf.function float32", None, reference, reference, y, latence)
     )
-    for format_, c in (("TFLite float32", chemin), ("TFLite int8", chemin_int8)):
+    representatif = entree(calibration, canaux_en_premier=False)
+    for mode in mk.MODES_TFLITE:
+        c = dossier / f"efficientnet_rgb_{mode}.tflite"
+        mk.exporter_tflite(modele, c, mode, representatif)
         m = ModeleTflite(c, entree)
         logits = m.predire(ms_test)
         lignes.append(
-            _ligne(exp.nom, "LiteRT", format_, c, logits, reference, y, latence_ms(m.brut, x1))
+            _ligne(
+                exp.nom,
+                "LiteRT",
+                FORMATS_TFLITE[mode],
+                c,
+                logits,
+                reference,
+                y,
+                latence_ms(m.brut, x1),
+            )
         )
     enregistrer_entree(entree, dossier / "efficientnet_rgb.entree.json")
 
@@ -189,7 +206,83 @@ def preparer_demo(jeu, code, dossier_export, demo, graine: int = 0) -> None:
     for nom in (
         "resnet18_ms_int8.onnx",
         "resnet18_ms.entree.json",
-        "efficientnet_rgb_int8.tflite",
+        "efficientnet_rgb_poids_int8.tflite",
         "efficientnet_rgb.entree.json",
     ):
         shutil.copy(Path(dossier_export) / nom, demo / "modeles" / nom)
+
+
+def _couche(nom_tenseur: str) -> str:
+    morceaux = nom_tenseur.split(";")[0].split("/")
+    return morceaux[2] if len(morceaux) > 2 else morceaux[-1]
+
+
+def diagnostic_tflite(jeu, codes, resultats, rapports, paliers=(10, 40, 120, 200)) -> dict:
+    import pandas as pd
+
+    from occsol import modeles_keras as mk
+
+    tf = mk.tf
+    code = codes["spatial"]
+    idx_test = np.flatnonzero(code == TEST)
+    ms_test = np.asarray(jeu.ms[idx_test])
+    y = jeu.y[idx_test]
+    mk.configurer(4)
+    modele, entree = experiences.charger_modele(experiences.experience(MODELE_KERAS), resultats)
+    representatif = entree(_calibration(jeu, code), canaux_en_premier=False).astype(np.float32)
+
+    def donnees():
+        for x in representatif:
+            yield [x[None]]
+
+    convertisseur = tf.lite.TFLiteConverter.from_keras_model(modele)
+    convertisseur.optimizations = [tf.lite.Optimize.DEFAULT]
+    convertisseur.representative_dataset = donnees
+    convertisseur.target_spec.supported_ops = [
+        tf.lite.OpsSet.TFLITE_BUILTINS_INT8,
+        tf.lite.OpsSet.TFLITE_BUILTINS,
+    ]
+    debogueur = tf.lite.experimental.QuantizationDebugger(
+        converter=convertisseur, debug_dataset=donnees
+    )
+    debogueur.run()
+    tampon = io.StringIO()
+    debogueur.layer_statistics_dump(tampon)
+    tampon.seek(0)
+    stats = pd.read_csv(tampon)
+    echelle = stats["scale"].replace(0, np.nan)
+    stats["erreur_relative"] = (np.sqrt(stats["mean_squared_error"]) / echelle).fillna(0)
+    stats = stats.sort_values("erreur_relative", ascending=False)
+    noms = stats["tensor_name"].tolist()
+    chemin = Path(resultats) / "export" / "efficientnet_rgb_mixte.tflite"
+    sortie = {
+        "n_tenseurs": len(noms),
+        "pires": [
+            {"operation": o, "couche": _couche(n), "erreur_relative": float(e)}
+            for o, n, e in stats[["op_name", "tensor_name", "erreur_relative"]].head(10).values
+        ],
+        "erreur_par_operation": stats.groupby("op_name")["erreur_relative"]
+        .median()
+        .sort_values(ascending=False)
+        .to_dict(),
+        "paliers": [],
+    }
+    for k in paliers:
+        options = tf.lite.experimental.QuantizationDebugOptions(denylisted_nodes=noms[:k])
+        d = tf.lite.experimental.QuantizationDebugger(
+            converter=convertisseur, debug_dataset=donnees, debug_options=options
+        )
+        chemin.write_bytes(d.get_nondebug_quantized_model())
+        logits = ModeleTflite(chemin, entree, threads=4).predire(ms_test)
+        sortie["paliers"].append(
+            {
+                "tenseurs_float": k,
+                "accuracy": float((logits.argmax(1) == y).mean()),
+                "taille_mo": chemin.stat().st_size / 1e6,
+            }
+        )
+        print(sortie["paliers"][-1], flush=True)
+    (Path(rapports) / "diagnostic_tflite.json").write_text(
+        json.dumps(sortie, indent=1, ensure_ascii=False), encoding="utf-8"
+    )
+    return sortie

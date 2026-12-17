@@ -94,6 +94,12 @@ def exporter(args) -> None:
     export.tout(_jeu(), _codes(), RESULTATS, RAPPORTS, Path("demo"))
 
 
+def diagnostic(args) -> None:
+    from occsol import export
+
+    export.diagnostic_tflite(_jeu(), _codes(), RESULTATS, RAPPORTS)
+
+
 def rapport(args) -> None:
     from occsol import rapport as r
 
@@ -121,6 +127,7 @@ def principal(argv=None) -> None:
     p.add_argument("nom")
     p.set_defaults(fonction=une)
     sous.add_parser("exporter").set_defaults(fonction=exporter)
+    sous.add_parser("diagnostic-int8").set_defaults(fonction=diagnostic)
     sous.add_parser("rapport").set_defaults(fonction=rapport)
     sous.add_parser("figures").set_defaults(fonction=figures)
     args = analyseur.parse_args(argv)

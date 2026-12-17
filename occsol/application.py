@@ -14,9 +14,9 @@ MODELES = {
         "resnet18_ms_int8.onnx",
         "resnet18_ms.entree.json",
     ),
-    "EfficientNetB0 RGB, Keras vers TFLite int8": (
+    "EfficientNetB0 RGB, Keras vers TFLite poids int8": (
         "tflite",
-        "efficientnet_rgb_int8.tflite",
+        "efficientnet_rgb_poids_int8.tflite",
         "efficientnet_rgb.entree.json",
     ),
 }

@@ -1,0 +1,92 @@
+[
+ {
+  "modele": "spatial__torch_resnet18_ms",
+  "cadre": "PyTorch",
+  "format": "eager float32",
+  "taille_mo": null,
+  "accuracy": 0.9753749305684133,
+  "accord_predictions": 1.0,
+  "ecart_max_logits": 0.0,
+  "latence_ms": 8.871146499586757
+ },
+ {
+  "modele": "spatial__torch_resnet18_ms",
+  "cadre": "ONNX Runtime",
+  "format": "ONNX float32",
+  "taille_mo": 44.843298,
+  "accuracy": 0.9753749305684133,
+  "accord_predictions": 1.0,
+  "ecart_max_logits": 6.4373016357421875e-06,
+  "latence_ms": 3.3028125017153798
+ },
+ {
+  "modele": "spatial__torch_resnet18_ms",
+  "cadre": "ONNX Runtime",
+  "format": "ONNX int8",
+  "taille_mo": 11.333137,
+  "accuracy": 0.9759303832623588,
+  "accord_predictions": 0.997407887428254,
+  "ecart_max_logits": 2.450460910797119,
+  "latence_ms": 1.0277159981342265
+ },
+ {
+  "modele": "spatial__keras_efficientnet_rgb",
+  "cadre": "Keras",
+  "format": "tf.function float32",
+  "taille_mo": null,
+  "accuracy": 0.9766709868542862,
+  "accord_predictions": 1.0,
+  "ecart_max_logits": 0.0,
+  "latence_ms": 6.053740000425023
+ },
+ {
+  "modele": "spatial__keras_efficientnet_rgb",
+  "cadre": "LiteRT",
+  "format": "TFLite float32",
+  "taille_mo": 16.118236,
+  "accuracy": 0.9766709868542862,
+  "accord_predictions": 1.0,
+  "ecart_max_logits": 7.510185241699219e-05,
+  "latence_ms": 1.846438000939088
+ },
+ {
+  "modele": "spatial__keras_efficientnet_rgb",
+  "cadre": "LiteRT",
+  "format": "TFLite float16",
+  "taille_mo": 8.168176,
+  "accuracy": 0.9768561377522681,
+  "accord_predictions": 0.9998148491020181,
+  "ecart_max_logits": 0.8401004076004028,
+  "latence_ms": 1.6389669999625767
+ },
+ {
+  "modele": "spatial__keras_efficientnet_rgb",
+  "cadre": "LiteRT",
+  "format": "TFLite poids int8",
+  "taille_mo": 4.59168,
+  "accuracy": 0.9750046287724495,
+  "accord_predictions": 0.9925939640807258,
+  "ecart_max_logits": 2.4414021968841553,
+  "latence_ms": 1.3147839999874122
+ },
+ {
+  "modele": "spatial__keras_efficientnet_rgb",
+  "cadre": "LiteRT",
+  "format": "TFLite int16 x int8",
+  "taille_mo": 5.323616,
+  "accuracy": 0.9763006850583226,
+  "accord_predictions": 0.997407887428254,
+  "ecart_max_logits": 1.3254450559616089,
+  "latence_ms": 19.240916002672748
+ },
+ {
+  "modele": "spatial__keras_efficientnet_rgb",
+  "cadre": "LiteRT",
+  "format": "TFLite int8",
+  "taille_mo": 4.943784,
+  "accuracy": 0.7259766709868543,
+  "accord_predictions": 0.7296796889464914,
+  "ecart_max_logits": 7.271050453186035,
+  "latence_ms": 0.7439485016220715
+ }
+]
