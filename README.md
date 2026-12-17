@@ -38,7 +38,7 @@ L'essentiel du travail porte sur l'évaluation. Je vérifie que les modèles mar
 
 ## Résultats
 
-Accuracy sur le test avec, entre parenthèses, l'intervalle de confiance à 95 % obtenu par bootstrap sur les blocs de 50 km. Le tirage aléatoire laisse des tuiles voisines de part et d'autre de la frontière entre entraînement et test, les blocs de 50 km non.
+Accuracy sur le test avec, l'intervalle de confiance à 95 % obtenu par bootstrap sur les blocs de 50 km. Le tirage aléatoire laisse des tuiles voisines de part et d'autre de la frontière entre entraînement et test, les blocs de 50 km non.
 
 | Modèle | Paramètres | Tirage aléatoire | Blocs de 50 km | Perte |
 |---|---|---|---|---|
