@@ -30,7 +30,9 @@
 <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&amp;logo=githubactions&amp;logoColor=white">
 </p>
 
-Je classe des tuiles Sentinel-2 de 64 x 64 pixels (640 m de côté) en 10 classes d'occupation du sol à partir du jeu EuroSAT. Le projet entraîne et compare des modèles PyTorch et TensorFlow/Keras sur les 13 bandes spectrales ou sur le RGB seul. La partie la plus travaillée est l'évaluation : généralisation à des régions jamais vues, intervalles de confiance par bootstrap spatial, calibration, robustesse aux perturbations, importance des bandes, explicabilité, puis comportement des modèles après export en ONNX et TFLite int8.
+Le projet consiste à reconnaître automatiquement l'occupation du sol à partir d'images satellite. Chaque image est une petite tuile Sentinel-2 de 64 x 64 pixels, soit 640 m de côté, et le modèle doit dire à laquelle des 10 classes du jeu EuroSAT elle appartient : forêt, rivière, zone résidentielle, zone industrielle, route, prairie, différents types de cultures, etc. En plus des couleurs visibles, le satellite mesure 13 bandes spectrales, dont plusieurs dans l'infrarouge, qui renseignent sur la végétation, l'eau ou le bâti. J'entraîne et je compare plusieurs réseaux de neurones en PyTorch et en TensorFlow/Keras, sur les 13 bandes ou sur l'image couleur seule, face à un modèle plus classique de gradient boosting.
+
+L'essentiel du travail porte sur l'évaluation. Je vérifie que les modèles marchent sur des régions qu'ils n'ont jamais vues, et pas seulement sur des images voisines de celles de l'entraînement. Je mesure aussi si leur niveau de confiance est fiable, comment ils réagissent aux nuages, au bruit ou au flou, quelles bandes ils utilisent et sur quelles zones de l'image ils s'appuient. Enfin, je compresse les modèles en int8 avec ONNX et TFLite pour qu'ils tournent vite sur un simple CPU, et une petite application Streamlit permet de les tester.
 
 ![Exemples de tuiles par classe](docs/img/exemples.png)
 
