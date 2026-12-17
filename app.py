@@ -17,7 +17,7 @@ RAPPORTS = RACINE / "reports"
 IMAGES = RACINE / "docs" / "img"
 BLEU, BLEU_CLAIR, TEXTE_2 = "#257de0", "#b6d5f8", "#666666"
 
-st.set_page_config(page_title="Occupation du sol Sentinel-2", layout="wide")
+st.set_page_config(page_title="Classification occupation du sol Sentinel-2", layout="wide")
 
 
 @st.cache_resource
@@ -54,7 +54,7 @@ def graphique(proba: np.ndarray) -> go.Figure:
     return fig
 
 
-st.title("Occupation du sol sur images Sentinel-2")
+st.title("Classification de l'occupation du sol sur images Sentinel-2")
 st.caption(
     "Images EuroSAT de 64 x 64 pixels à 10 m, 13 bandes spectrales. Les exemples viennent "
     "de blocs géographiques de 50 km jamais vus à l'entraînement."
